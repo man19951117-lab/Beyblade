@@ -1,405 +1,186 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <!-- 加入 maximum-scale=1.0, user-scalable=no 防止手機瘋狂點擊時畫面被放大 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BEYBLADE X 對戰計分器</title>
+    
+    <!-- 🍎 iOS / Safari 專用 Web App 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BEYBLADE X">
+    <!-- 加入圖示 (可選，這裡用預設空白) -->
+    <link rel="apple-touch-icon" href="">
+
+    <!-- 🤖 Android / Chrome 專用 Web App 設定 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0a0a0c">
+    
+    <!-- 鎖定縮放與視口設定 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <title>BEYBLADE X 專業計分器</title>
+    
     <style>
         :root {
-            --p1-color: #00e5ff; /* 玩家1主色 - 科技藍 */
-            --p2-color: #ff0055; /* 玩家2主色 - 科技紅 */
+            --p1-color: #00e5ff;
+            --p2-color: #ff0055;
             --bg-color: #0a0a0c;
             --text-color: #ffffff;
             --gold: #ffd700;
         }
 
-        * { box-sizing: border-box; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
         body {
             font-family: 'Segoe UI', Impact, sans-serif;
             background-color: var(--bg-color);
-            background-image: 
-                radial-gradient(circle at 50% 50%, rgba(30,30,40,1) 0%, rgba(10,10,12,1) 100%);
             color: var(--text-color);
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            overflow: hidden; /* 防止螢幕滾動 */
-            user-select: none; /* 防止誤觸反白文字 */
-            -webkit-user-select: none;
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column;
+            height: 100vh; /* 使用 100dvh 可以更好地處理現代手機的底部導航條，但有些舊設備不支援 */
+            height: 100dvh; 
+            width: 100vw;
+            overflow: hidden;
+            user-select: none; -webkit-user-select: none;
+            /* 針對瀏海螢幕 (iPhone Notch) 的安全邊距 */
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
         }
 
-        /* 頂部設定列 */
         .top-bar {
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.8);
             border-bottom: 1px solid #333;
-            padding: 8px 15px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 10;
+            padding: 5px 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            height: 40px; flex-shrink: 0;
         }
 
-        .title {
-            font-size: clamp(0.9rem, 2vw, 1.2rem);
-            font-weight: bold;
-            letter-spacing: 1px;
-            color: #aaa;
-        }
+        .title { font-size: 0.8rem; font-weight: bold; color: #888; letter-spacing: 1px; }
 
         .settings select {
-            background: #222;
-            color: #fff;
-            border: 1px solid #555;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-size: clamp(0.8rem, 2vw, 1rem);
-            cursor: pointer;
-            outline: none;
+            background: #222; color: #fff; border: 1px solid #555;
+            padding: 2px 8px; border-radius: 4px; font-size: 0.8rem;
         }
 
-        /* 主要計分區域 - 改為流動排版 */
         .main-arena {
-            display: flex;
-            flex-direction: row; /* 預設橫向 */
-            justify-content: space-between;
-            align-items: stretch;
-            flex: 1;
-            position: relative;
-            padding: 10px;
-            gap: 10px;
+            display: flex; flex: 1; position: relative; overflow: hidden;
         }
 
-        /* 中央 VS 與大比分 */
+        /* 中央比分區 */
         .center-hub {
-            flex: 0 0 auto;
-            align-self: center; /* 垂直置中 */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: clamp(10px, 2vw, 20px);
-            z-index: 5;
-            background: rgba(10, 10, 12, 0.9);
-            padding: clamp(10px, 2vh, 20px) clamp(15px, 3vw, 40px);
-            border-radius: 20px;
-            border: 2px solid #333;
-            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center;
+            gap: 10px; z-index: 10;
+            background: rgba(10, 10, 12, 0.95);
+            padding: 10px 20px; border-radius: 15px;
+            border: 1px solid #444;
+            pointer-events: none;
         }
 
         .score-number {
-            /* 使用 clamp 自動適應：最小 4rem，最佳 12vw，最大 12rem */
-            font-size: clamp(4rem, 12vw, 12rem);
-            font-weight: 900;
-            line-height: 1;
-            font-family: monospace;
-            text-shadow: 0 5px 15px rgba(0,0,0,0.8);
-            width: clamp(60px, 12vw, 150px);
-            text-align: center;
-            transition: transform 0.1s;
+            font-size: clamp(3rem, 15vh, 8rem);
+            font-weight: 900; font-family: monospace;
+            width: clamp(50px, 15vh, 120px); text-align: center;
         }
+        #score-1 { color: var(--p1-color); text-shadow: 0 0 15px rgba(0, 229, 255, 0.5); }
+        #score-2 { color: var(--p2-color); text-shadow: 0 0 15px rgba(255, 0, 85, 0.5); }
+        .vs-text { font-size: 1rem; color: #555; font-style: italic; }
 
-        #score-1 { color: var(--p1-color); text-shadow: 0 0 20px rgba(0, 229, 255, 0.4); }
-        #score-2 { color: var(--p2-color); text-shadow: 0 0 20px rgba(255, 0, 85, 0.4); }
-
-        .score-number.bump { transform: scale(1.15); }
-
-        .vs-text {
-            font-size: clamp(1.5rem, 3vw, 3rem);
-            font-weight: 900;
-            font-style: italic;
-            color: #555;
-            text-shadow: 2px 2px 0 #000;
-        }
-
-        /* 左右玩家面板 */
+        /* 左右面板 */
         .side-panel {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            padding: clamp(10px, 2vw, 30px);
-            position: relative;
+            flex: 1; display: flex; flex-direction: column;
+            padding: 10px; padding-top: 5px;
+            overflow-y: auto;
         }
 
-        .side-1 { 
-            align-items: flex-start; 
-            background: linear-gradient(90deg, rgba(0, 229, 255, 0.08) 0%, transparent 100%);
-            border-radius: 15px;
-        }
-        .side-2 { 
-            align-items: flex-end;
-            background: linear-gradient(270deg, rgba(255, 0, 85, 0.08) 0%, transparent 100%);
-            border-radius: 15px;
-        }
+        .side-1 { align-items: flex-start; background: linear-gradient(90deg, rgba(0,229,255,0.05) 0%, transparent 100%); }
+        .side-2 { align-items: flex-end; background: linear-gradient(270deg, rgba(255,0,85,0.05) 0%, transparent 100%); }
 
         .player-name {
-            font-size: clamp(1.5rem, 4vw, 3rem);
-            font-weight: bold;
-            background: transparent;
-            border: none;
-            color: #fff;
-            width: 100%;
-            border-bottom: 2px solid #444;
-            padding-bottom: 5px;
-            margin-bottom: clamp(10px, 2vh, 30px);
-            text-transform: uppercase;
-            letter-spacing: 1px;
+            font-size: clamp(1.2rem, 5vh, 2rem);
+            font-weight: bold; background: transparent; border: none; color: #fff;
+            width: 70%; border-bottom: 1px solid #444;
+            margin-bottom: 10px; text-transform: uppercase;
         }
-        
-        .side-1 .player-name { text-align: left; border-bottom-color: var(--p1-color); }
-        .side-2 .player-name { text-align: right; border-bottom-color: var(--p2-color); }
-        .player-name:focus { outline: none; border-bottom-color: #fff; }
+        .side-2 .player-name { text-align: right; }
 
-        /* 得分按鈕群組 */
         .action-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: clamp(6px, 1.5vh, 15px);
-            width: 100%;
-            max-width: 280px;
-            z-index: 2;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            width: 100%; max-width: 320px;
         }
 
         .btn {
-            background: rgba(30, 30, 40, 0.8);
-            border: 1px solid #444;
-            color: #ddd;
-            padding: clamp(10px, 2vh, 15px);
-            border-radius: 8px;
-            font-size: clamp(0.9rem, 2vw, 1.2rem);
-            font-weight: bold;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: all 0.1s;
-        }
-
-        .btn-points {
-            font-size: clamp(1.2rem, 2.5vw, 1.5rem);
-            font-family: monospace;
-        }
-
-        .btn:active { transform: scale(0.95); }
-
-        .side-1 .btn:hover { background: rgba(0, 229, 255, 0.15); border-color: var(--p1-color); }
-        .side-1 .btn .btn-points { color: var(--p1-color); }
-        
-        .side-2 .btn:hover { background: rgba(255, 0, 85, 0.15); border-color: var(--p2-color); }
-        .side-2 .btn .btn-points { color: var(--p2-color); }
-
-        .btn-extreme { 
-            background: linear-gradient(90deg, #3a2000, #222); 
-            border-color: #8a6a00;
-        }
-        .side-2 .btn-extreme { background: linear-gradient(270deg, #3a2000, #222); }
-        .btn-extreme:hover { background: #4a2a00 !important; border-color: var(--gold) !important; }
-        .btn-extreme .btn-points { color: var(--gold) !important; text-shadow: 0 0 5px var(--gold); }
-
-        .utility-row {
-            display: flex;
-            gap: 10px;
-            margin-top: 5px;
-        }
-        
-        .btn-util {
-            flex: 1;
-            background: #222;
-            border: 1px solid #444;
-            color: #888;
-            padding: clamp(6px, 1vh, 10px);
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: clamp(0.8rem, 1.5vw, 0.9rem);
-        }
-        .btn-util:hover { background: #333; color: #fff; }
-
-        /* 全螢幕重置按鈕置於中間下方 */
-        .bottom-bar {
-            position: absolute;
-            bottom: clamp(5px, 2vh, 20px);
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 10;
-        }
-        
-        .btn-reset-all {
-            background: rgba(0,0,0,0.6);
-            border: 1px solid #555;
-            color: #aaa;
-            padding: 8px 20px;
-            border-radius: 20px;
-            font-size: 0.9rem;
+            background: rgba(30, 30, 40, 0.8); border: 1px solid #444; color: #ddd;
+            padding: 10px 5px; border-radius: 8px; font-size: 0.85rem; font-weight: bold;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
             cursor: pointer;
         }
+        .btn:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
+        .btn-points { font-size: 1.1rem; font-family: monospace; }
 
-        /* 獲勝全畫面特效 */
+        .side-1 .btn-points { color: var(--p1-color); }
+        .side-2 .btn-points { color: var(--p2-color); }
+
+        .btn-extreme { grid-column: span 2; background: linear-gradient(90deg, #3a2000, #222); border-color: #8a6a00; }
+        .btn-extreme .btn-points { color: var(--gold) !important; }
+
+        .utility-row { grid-column: span 2; display: flex; gap: 8px; width: 100%; }
+        .btn-util { flex: 1; background: #222; border: 1px solid #444; color: #888; padding: 8px; border-radius: 6px; font-size: 0.75rem; }
+
         .victory-screen {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.85);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.4s;
-            z-index: 100;
-            backdrop-filter: blur(5px);
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9); display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s; z-index: 100;
         }
-
         .victory-screen.active { opacity: 1; pointer-events: auto; }
+        .winner-banner { font-size: 3rem; font-weight: 900; margin-bottom: 10px; }
+        .p1-win .winner-banner { color: var(--p1-color); }
+        .p2-win .winner-banner { color: var(--p2-color); }
 
-        .winner-banner {
-            font-size: clamp(3rem, 8vw, 5rem);
-            font-weight: 900;
-            letter-spacing: 5px;
-            text-transform: uppercase;
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        .winner-name-display {
-            font-size: clamp(1.8rem, 5vw, 3rem);
-            color: #fff;
-            margin-bottom: 30px;
-            text-align: center;
-            width: 90%;
-            word-wrap: break-word;
-        }
-
-        #victory-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; opacity: 0.2; }
-        .p1-win .winner-banner { color: var(--p1-color); text-shadow: 0 0 30px var(--p1-color); }
-        .p2-win .winner-banner { color: var(--p2-color); text-shadow: 0 0 30px var(--p2-color); }
-        .p1-win #victory-bg { background: radial-gradient(circle, var(--p1-color) 0%, transparent 70%); }
-        .p2-win #victory-bg { background: radial-gradient(circle, var(--p2-color) 0%, transparent 70%); }
-
-        .btn-next-match {
-            background: transparent;
-            border: 2px solid #fff;
-            color: #fff;
-            padding: 12px 30px;
-            font-size: clamp(1rem, 3vw, 1.5rem);
-            border-radius: 30px;
-            cursor: pointer;
-        }
-        .btn-next-match:hover { background: #fff; color: #000; }
-
-        /* =========================================================
-           📱 手機直立版型優化 (Portrait Mode)
-           當螢幕高度大於寬度時觸發 (手機直立拿著)
-           ========================================================= */
         @media (orientation: portrait) {
-            .main-arena {
-                flex-direction: column; /* 改為上下排列 */
-                padding: 5px;
-            }
-
-            .center-hub {
-                padding: 5px 15px;
-                border-radius: 12px;
-                box-shadow: 0 0 15px rgba(0,0,0,0.5);
-                border-width: 1px;
-            }
-
-            .vs-text { display: none; /* 直拿時隱藏 VS 節省空間 */ }
-            
-            .score-number { width: 80px; }
-
-            .side-panel {
-                align-items: center !important; /* 強制置中 */
-                padding: 10px;
-            }
-
-            .side-1 { background: linear-gradient(180deg, rgba(0, 229, 255, 0.08) 0%, transparent 100%); }
-            .side-2 { background: linear-gradient(0deg, rgba(255, 0, 85, 0.08) 0%, transparent 100%); }
-
-            .player-name {
-                text-align: center !important;
-                direction: ltr !important; /* 修正 P2 反向文字問題 */
-                margin-bottom: 10px;
-                padding-bottom: 2px;
-            }
-
-            .action-buttons {
-                max-width: 100%;
-                /* 手機直拿時按鈕變為 2x2 網格，省垂直空間 */
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 8px;
-            }
-
-            .btn-extreme { grid-column: span 2; background: linear-gradient(180deg, #3a2000, #222) !important; }
-            .utility-row { grid-column: span 2; margin-top: 0; }
-            
-            .btn {
-                flex-direction: column;
-                justify-content: center;
-                gap: 5px;
-                padding: 8px 5px;
-                text-align: center;
-                font-size: 0.85rem;
-            }
-            .btn-points { font-size: 1.1rem; }
-            
-            .bottom-bar { display: none; /* 手機版空間寶貴，隱藏底部鈕 */ }
-        }
-
-        /* 📱 手機橫放超小螢幕優化 (Landscape Mode on small phones) */
-        @media (max-height: 450px) and (orientation: landscape) {
-            .top-bar { padding: 2px 10px; }
-            .player-name { margin-bottom: 5px; }
-            .center-hub { padding: 5px 15px; }
-            .score-number { font-size: 4rem; width: 60px;}
-            .btn { padding: 5px 10px; font-size: 0.8rem; }
-            .action-buttons { gap: 4px; }
-            .bottom-bar { display: none; }
+            .main-arena { flex-direction: column; }
+            .center-hub { position: relative; top: auto; left: auto; transform: none; margin: 10px auto; width: fit-content; }
+            .side-panel { align-items: center !important; }
+            .player-name { text-align: center !important; width: 100%; }
+            .action-buttons { max-width: 100%; }
         }
     </style>
 </head>
 <body>
 
-    <!-- 頂部設定 -->
     <div class="top-bar">
-        <div class="title">BEYBLADE X STADIUM SCOREBOARD</div>
+        <div class="title">BEYBLADE X SCOREBOARD</div>
         <div class="settings">
             <select id="winCondition" onchange="checkWinner()">
-                <option value="4" selected>先得 4 分</option>
-                <option value="5">先得 5 分</option>
-                <option value="7">先得 7 分</option>
+                <option value="4" selected>4 分獲勝</option>
+                <option value="7">7 分獲勝</option>
             </select>
         </div>
     </div>
 
-    <!-- 競技場主要區域 -->
     <div class="main-arena">
-        
-        <!-- 玩家 1 -->
         <div class="side-panel side-1">
             <input type="text" class="player-name" id="name-1" value="PLAYER 1">
-            
             <div class="action-buttons">
                 <button class="btn btn-extreme" onclick="addScore(1, 3)">
                     <span>極限擊殺 X-Dash</span>
                     <span class="btn-points">+3</span>
                 </button>
                 <button class="btn" onclick="addScore(1, 2)">
-                    <span>擊爆對手 Burst</span>
+                    <span>擊爆 Burst</span>
                     <span class="btn-points">+2</span>
                 </button>
                 <button class="btn" onclick="addScore(1, 2)">
-                    <span>擊飛出場 Over</span>
+                    <span>擊飛 Over</span>
                     <span class="btn-points">+2</span>
                 </button>
-                <button class="btn" onclick="addScore(1, 1)">
-                    <span>轉停獲勝 Spin</span>
+                <button class="btn" style="grid-column: span 2;" onclick="addScore(1, 1)">
+                    <span>轉停獲勝 Spin Finish</span>
                     <span class="btn-points">+1</span>
                 </button>
-                
                 <div class="utility-row">
                     <button class="btn-util" onclick="addScore(1, -1)">-1 倒扣</button>
                     <button class="btn-util" onclick="resetPlayer(1)">歸零</button>
@@ -407,117 +188,81 @@
             </div>
         </div>
 
-        <!-- 中央比分樞紐 -->
         <div class="center-hub">
             <div class="score-number" id="score-1">0</div>
             <div class="vs-text">VS</div>
             <div class="score-number" id="score-2">0</div>
         </div>
 
-        <!-- 玩家 2 -->
         <div class="side-panel side-2">
-            <input type="text" class="player-name" id="name-2" value="PLAYER 2" style="direction: rtl;">
-            
+            <input type="text" class="player-name" id="name-2" value="PLAYER 2">
             <div class="action-buttons">
                 <button class="btn btn-extreme" onclick="addScore(2, 3)">
-                    <span class="btn-points">+3</span>
                     <span>極限擊殺 X-Dash</span>
+                    <span class="btn-points">+3</span>
                 </button>
                 <button class="btn" onclick="addScore(2, 2)">
+                    <span>擊爆 Burst</span>
                     <span class="btn-points">+2</span>
-                    <span>擊爆對手 Burst</span>
                 </button>
                 <button class="btn" onclick="addScore(2, 2)">
+                    <span>擊飛 Over</span>
                     <span class="btn-points">+2</span>
-                    <span>擊飛出場 Over</span>
                 </button>
-                <button class="btn" onclick="addScore(2, 1)">
+                <button class="btn" style="grid-column: span 2;" onclick="addScore(2, 1)">
+                    <span>轉停獲勝 Spin Finish</span>
                     <span class="btn-points">+1</span>
-                    <span>轉停獲勝 Spin</span>
                 </button>
-                
                 <div class="utility-row">
                     <button class="btn-util" onclick="resetPlayer(2)">歸零</button>
                     <button class="btn-util" onclick="addScore(2, -1)">-1 倒扣</button>
                 </div>
             </div>
         </div>
-
     </div>
 
-    <!-- 底部重置鈕 -->
-    <div class="bottom-bar">
-        <button class="btn-reset-all" onclick="resetAll()">🔄 雙方同時歸零</button>
-    </div>
-
-    <!-- 獲勝結算畫面 -->
     <div class="victory-screen" id="victory-screen">
-        <div id="victory-bg"></div>
         <div class="winner-banner">WINNER</div>
-        <div class="winner-name-display" id="winner-name">PLAYER NAME</div>
-        <button class="btn-next-match" onclick="resetAllAndCloseVictory()">進入下一場</button>
+        <div id="winner-name" style="font-size: 2rem; margin-bottom: 20px;"></div>
+        <button onclick="resetAllAndCloseVictory()" style="padding: 10px 30px; font-size: 1.2rem; border-radius: 20px; cursor: pointer;">下一場</button>
     </div>
 
     <script>
-        // 記錄雙方分數
         let scores = { 1: 0, 2: 0 };
         let gameOver = false;
 
-        function addScore(playerNum, points) {
-            if (gameOver && points > 0) return; 
-
-            scores[playerNum] += points;
-            if (scores[playerNum] < 0) scores[playerNum] = 0; 
-
-            let scoreDisplay = document.getElementById(`score-${playerNum}`);
-            scoreDisplay.innerText = scores[playerNum];
-
-            scoreDisplay.classList.remove('bump');
-            void scoreDisplay.offsetWidth; 
-            scoreDisplay.classList.add('bump');
-
-            if (points > 0) {
-                checkWinner();
-            }
+        function addScore(p, pts) {
+            if (gameOver && pts > 0) return;
+            scores[p] = Math.max(0, scores[p] + pts);
+            document.getElementById(`score-${p}`).innerText = scores[p];
+            if (pts > 0) checkWinner();
         }
 
-        function resetPlayer(playerNum) {
-            scores[playerNum] = 0;
-            document.getElementById(`score-${playerNum}`).innerText = "0";
-        }
+        function resetPlayer(p) { scores[p] = 0; document.getElementById(`score-${p}`).innerText = "0"; }
 
-        function resetAll() {
-            resetPlayer(1);
-            resetPlayer(2);
+        function resetAllAndCloseVictory() {
+            scores = { 1: 0, 2: 0 };
+            document.getElementById('score-1').innerText = "0";
+            document.getElementById('score-2').innerText = "0";
+            document.getElementById('victory-screen').classList.remove('active', 'p1-win', 'p2-win');
             gameOver = false;
         }
 
-        function resetAllAndCloseVictory() {
-            resetAll();
-            document.getElementById('victory-screen').classList.remove('active', 'p1-win', 'p2-win');
-        }
-
         function checkWinner() {
-            let winTarget = parseInt(document.getElementById('winCondition').value);
-            let victoryScreen = document.getElementById('victory-screen');
-            let winnerNameDisplay = document.getElementById('winner-name');
-
-            if (scores[1] >= winTarget) {
+            let target = parseInt(document.getElementById('winCondition').value);
+            let screen = document.getElementById('victory-screen');
+            if (scores[1] >= target) {
                 gameOver = true;
-                let p1Name = document.getElementById('name-1').value || "PLAYER 1";
-                winnerNameDisplay.innerText = p1Name;
-                victoryScreen.classList.remove('p2-win');
-                victoryScreen.classList.add('active', 'p1-win');
-            } 
-            else if (scores[2] >= winTarget) {
+                document.getElementById('winner-name').innerText = document.getElementById('name-1').value;
+                screen.classList.add('active', 'p1-win');
+            } else if (scores[2] >= target) {
                 gameOver = true;
-                let p2Name = document.getElementById('name-2').value || "PLAYER 2";
-                winnerNameDisplay.innerText = p2Name;
-                victoryScreen.classList.remove('p1-win');
-                victoryScreen.classList.add('active', 'p2-win');
+                document.getElementById('winner-name').innerText = document.getElementById('name-2').value;
+                screen.classList.add('active', 'p2-win');
             }
         }
     </script>
 </body>
 </html>
 
+```
